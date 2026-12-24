@@ -46,10 +46,8 @@ The entry in `README.md` states three things:
 
 A project can follow the convention when all of these hold:
 
-- The project has at least one check that is stronger than example-based
-  unit tests. Examples are model checking, a machine-checked proof,
-  deterministic simulation with invariants, property-based testing, and an
-  independent checker such as a linearizability checker.
+- The project has at least one check that can support an entry. See "Checks
+  that support an entry".
 - Each check runs from a documented command.
 - Each check can fail. The project shows this with mutations or planted
   bugs that the check rejects.
@@ -63,12 +61,12 @@ A project can follow the convention when all of these hold:
 |---|---|
 | Header | The name and the version of the project, and links to the detailed documentation. The header does not name a commit. See "Versions". |
 | How to read this file | The rules for a reader. See "Rules for a reader". |
-| Methods | One row for each verification method: the check, what a pass shows, and what a pass does not show. |
+| Methods | One row for each verification method: the check, its kind, what a pass shows, and what a pass does not show. See "Checks that support an entry". |
 | Assumptions | The conditions under which every entry holds. Examples are durable storage, a fault model and clock bounds. |
 | Dependencies | The software that the project depends on, the entries of each dependency that the project relies on, and how each check treats the dependency. See "Dependencies". |
 | Verified properties | The entries, in tables grouped by subject. |
 | Evidence that the checks can fail | The mutations and planted bugs that each method rejects. |
-| Not verified | The properties that a reader is likely to assume and that no check supports. |
+| Not verified | The properties that a reader is likely to assume and that no entry covers. This includes the properties that only example-based tests cover. |
 | Limitations | The known weaknesses of the methods. |
 | Reproduction | The command, the duration and the date of the last recorded run for each method. |
 | Maintenance | The rules that keep the file true. |
@@ -82,7 +80,7 @@ An entry is one row of a table with four columns.
 | Id | A short identifier, such as `C1`. The identifier does not change when the file is edited, so other documents and conversations can cite it. |
 | Property | One statement about the behaviour of the software, in plain words. The statement names the invariant or the test that states it formally, if one exists. |
 | Method | The methods that support the property. Each method is defined in "Methods". |
-| Bound | The scope in which the check ran: the constants of a model, the workloads and the number of runs, or the name of a test. |
+| Bound | The scope in which the check ran: the constants of a model, the workloads and the number of runs, or the inputs that a test enumerates or generates. |
 
 Example, for a consensus library. The methods `TLC` and `TRACE` are
 defined in the "Methods" section of that file.
@@ -92,10 +90,41 @@ defined in the "Methods" section of that file.
 | `C1` | Agreement. At most one value is decided for each index. | `TLC` | 3 to 5 acceptors, 2 to 3 epochs, 1 to 2 indexes |
 | `K1` | A run of the code is a behaviour of the model `Consensus.tla`. | `TRACE` | 250 simulated runs |
 
+## Checks that support an entry
+
+A check supports an entry only if the check is of one of these kinds.
+
+| Kind | What the check covers | Examples |
+|---|---|---|
+| Proof | Every case that the theorem states | A machine-checked proof, an inductive invariant |
+| Exhaustive check | Every case within a stated bound | A model checker that visits every reachable state, a test that enumerates every input within a bound |
+| Generated check | Many cases that a generator selects from a stated space | Deterministic simulation with invariants, property-based testing, a fault injection test whose histories a linearizability checker checks |
+
+An example-based test runs cases that a person selected. An example-based
+test supports no entry. The test shows that the selected cases pass, and an
+entry is a statement about more cases than those. A regression test that
+repeats one counterexample is an example-based test.
+
+The kind of a check does not depend on the tool that runs it. A unit test
+framework can run a check of each kind:
+
+| Test in a unit test framework | Kind | Supports an entry |
+|---|---|---|
+| The test calls a validation function with every combination of its arguments for 1 to 7 members. | Exhaustive check | Yes, for 1 to 7 members |
+| The test changes each byte of one encoded file in turn and reads the file. | Exhaustive check | Yes, for a change of one byte of that file |
+| The test compares two implementations on 3,000 random inputs. | Generated check | Yes, for the 3,000 inputs |
+| The test elects a leader in one cluster of three servers and stops the leader. | Example-based test | No |
+
+A property that only example-based tests cover is listed under "Not
+verified" if a reader is likely to assume it. The item can state that
+example-based tests cover some cases.
+
 ## Rules for an entry
 
-- **A check supports the entry.** A statement that rests only on an
-  argument, on a design document or on code review is not an entry.
+- **A check supports the entry.** The check is of a kind that "Checks that
+  support an entry" lists. A statement that rests only on example-based
+  tests, on an argument, on a design document or on code review is not an
+  entry.
 - **The check can fail.** A check with no mutation or planted bug that it
   rejects supports no entry.
 - **The entry states its bound.** "Agreement holds" is not an entry.
@@ -105,9 +134,10 @@ defined in the "Methods" section of that file.
   of a model is not a property of the code. A project that connects the
   two, for example with trace validation or refinement, states that
   connection as an entry of its own.
-- **The entry distinguishes exhaustive checks from tests.** A model
-  checker visits every state within its bound. A simulation checks the
-  runs that its seeds produce.
+- **The entry distinguishes the kinds of checks.** The entry names its
+  method, and "Methods" states the kind of the method. An exhaustive check
+  covers every case within its bound. A generated check covers only the
+  cases that the generator produced.
 - **The entry is one statement.** A reader can cite the entry and can
   decide whether it answers a question.
 - **The entry uses the terminology of the project.**
@@ -142,7 +172,7 @@ library named `logd`:
 
 | Dependency | Version | Entries relied on | Used for | Treatment |
 |---|---|---|---|---|
-| [logd](https://example.org/logd/VERIFIED.md) | 2.4.0 | `C1`, `K2`, `K5`, `L1` | A linearizable store of the coordinated state. 3 servers, majority quorums, no read leases. | `TLC`: assumed. `SIM`: included. `UNIT`: replaced in 12 tests, included in the others. |
+| [logd](https://example.org/logd/VERIFIED.md) | 2.4.0 | `C1`, `K2`, `K5`, `L1` | A linearizable store of the coordinated state. 3 servers, majority quorums, no read leases. | `TLC`: assumed. `SIM`: replaced in 12 workloads, included in the others. |
 
 Rules for the section:
 
@@ -221,7 +251,8 @@ question.
    the same commit.
 2. A change that makes an entry false removes the entry or narrows its
    bound in the same commit.
-3. An entry is added only when a check that can fail supports it.
+3. An entry is added only when a check that can fail supports it. The check
+   is of a kind that "Checks that support an entry" lists.
 4. A run of a check that continuous integration does not run on each
    change updates the date of the last recorded run in "Reproduction".
 5. A reviewer of a change to `VERIFIED.md` compares each changed entry
@@ -252,8 +283,8 @@ question.
 
 | Project | Description | Methods | Dependencies with a `VERIFIED.md` |
 |---|---|---|---|
-| [peace](https://github.com/jessestimpson/peace/blob/main/VERIFIED.md) | An Erlang library for replicated state machines that implements Flexible Paxos | Model checking, an inductive invariant, trace validation, deterministic simulation, linearizability checking, a Jepsen test, unit tests | None |
-| [redwall](https://github.com/jessestimpson/redwall/blob/main/VERIFIED.md) | A transactional key-value store in Erlang that implements the transaction system of FoundationDB | Model checking, deterministic simulation, unit tests | peace |
+| [peace](https://github.com/jessestimpson/peace/blob/main/VERIFIED.md) | An Erlang library for replicated state machines that implements Flexible Paxos | Model checking, an inductive invariant, trace validation, deterministic simulation, linearizability checking, a Jepsen test | None |
+| [redwall](https://github.com/jessestimpson/redwall/blob/main/VERIFIED.md) | A transactional key-value store in Erlang that implements the transaction system of FoundationDB | Model checking, deterministic simulation | peace |
 
 The "Dependencies" section of redwall names 12 entries of peace. Its
 models treat peace as assumed. Its simulation treats peace as replaced in
