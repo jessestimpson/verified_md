@@ -31,7 +31,7 @@ purposes:
 | File | Content | Size |
 |---|---|---|
 | `README.md` | What the project is, an example, and a link to `VERIFIED.md`. | Short |
-| `VERIFIED.md` | The verified properties, their bounds, the assumptions, and the properties that are not verified. | One file. The whole file fits in the context of an LLM. |
+| `VERIFIED.md` | The verified properties, their bounds, the assumptions, and the most important properties that are not verified. | One file. The whole file fits in the context of an LLM. |
 | Detailed documentation | How each verification method works, its results and its commands. | Any |
 
 The entry in `README.md` states three things:
@@ -66,7 +66,7 @@ A project can follow the convention when all of these hold:
 | Dependencies | The software that the project depends on, the entries of each dependency that the project relies on, and how each check treats the dependency. See "Dependencies". |
 | Verified properties | The entries, in tables grouped by subject. |
 | Evidence that the checks can fail | The mutations and planted bugs that each method rejects. |
-| Not verified | The properties that a reader is likely to assume and that no entry covers. This includes the properties that only example-based tests cover. |
+| Not verified | The most important properties that no entry covers. See "Properties that are not verified". |
 | Limitations | The known weaknesses of the methods. |
 | Reproduction | The command, the duration and the date of the last recorded run for each method. |
 | Maintenance | The rules that keep the file true. |
@@ -115,9 +115,8 @@ framework can run a check of each kind:
 | The test compares two implementations on 3,000 random inputs. | Generated check | Yes, for the 3,000 inputs |
 | The test elects a leader in one cluster of three servers and stops the leader. | Example-based test | No |
 
-A property that only example-based tests cover is listed under "Not
-verified" if a reader is likely to assume it. The item can state that
-example-based tests cover some cases.
+A property that only example-based tests cover is not verified. See
+"Properties that are not verified".
 
 ## Rules for an entry
 
@@ -141,6 +140,19 @@ example-based tests cover some cases.
 - **The entry is one statement.** A reader can cite the entry and can
   decide whether it answers a question.
 - **The entry uses the terminology of the project.**
+
+## Properties that are not verified
+
+The section "Not verified" is short. It lists a property only if both of
+these hold:
+
+- No entry covers the property, and a reader is likely to assume it.
+- A reader who assumes the property wrongly can lose data, make the
+  software unavailable, or misjudge what a method covers.
+
+The section starts with a statement that it lists only the most important
+gaps, and that a property that is not in the file is also not verified. An
+item can state that example-based tests cover some cases.
 
 ## Dependencies
 
